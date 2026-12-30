@@ -1,0 +1,5 @@
+# What the app uses. requirements.txt is generated from this file:
+#   uv pip compile requirements.in --universal --python-version 3.11 -o requirements.txt
+flask>=3.0.0
+numpy>=1.26.0
+matplotlib>=3.8.0
