@@ -23,12 +23,20 @@ The page sends a single request to `/api/run` and shows elapsed time against an 
 
 ## Run locally
 
-Requires Python 3.10+.
+Requires Python 3.11+.
 
 ```sh
 pip install -r requirements.txt
 python app.py
 ```
+
+`requirements.txt` pins every package version. To change or update them, edit `requirements.in` and run:
+
+```sh
+uv pip compile requirements.in --universal --python-version 3.11 -o requirements.txt
+```
+
+Add `--upgrade` to move to the newest versions.
 
 Open http://localhost:10000.
 
