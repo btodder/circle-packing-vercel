@@ -114,12 +114,14 @@ def run_packing() -> object:
             "success": bool(best_energy < SOLUTION_ENERGY_THRESHOLD),
             "energy": best_energy,
             "image": img_b64,
+            "centers": centers.tolist(),
         }
     else:
         payload = {
             "success": False,
             "energy": best_energy,
             "image": None,
+            "centers": None,
         }
     response = make_response(jsonify(payload))
     # Allow cross‑origin requests for development; adjust for production as needed

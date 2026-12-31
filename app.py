@@ -292,9 +292,18 @@ def api_run() -> object:
             title=title,
         )
         img_b64 = base64.b64encode(image_buf.getvalue()).decode("utf-8")
-        return jsonify({"success": success, "energy": best_energy, "image": img_b64})
+        return jsonify(
+            {
+                "success": success,
+                "energy": best_energy,
+                "image": img_b64,
+                "centers": centers.tolist(),
+            }
+        )
     else:
-        return jsonify({"success": False, "energy": best_energy, "image": None})
+        return jsonify(
+            {"success": False, "energy": best_energy, "image": None, "centers": None}
+        )
 
 
 # ---------------------------------------------------------------------------

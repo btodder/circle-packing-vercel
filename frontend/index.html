@@ -2,253 +2,629 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Circle Packing Web App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pack identical circles inside a larger circle with two-phase simulated annealing.">
+  <meta name="color-scheme" content="light dark">
+  <title>Circle Packing</title>
   <style>
-    /* Basic dark theme styling */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#eef1f5, #12161d);
+      --panel: light-dark(#ffffff, #1a202a);
+      --sheet: light-dark(#fbfcfd, #0d1117);
+      --grid: light-dark(#e6ebf1, #171d26);
+      --ink: light-dark(#18202c, #e6eaf0);
+      --muted: light-dark(#566173, #9aa6b8);
+      --line: light-dark(#d5dce5, #2c3543);
+      --control: light-dark(#818c9d, #667387);
+      --accent: light-dark(#1f4fc4, #8fb0ff);
+      --on-accent: light-dark(#ffffff, #0d1526);
+      --good: light-dark(#0b6b45, #62d3a0);
+      --bad: light-dark(#a8320b, #ff9d7a);
+      --radius: 6px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       margin: 0;
-      padding: 1.5rem;
-      background: #111827;
-      color: #e5e7eb;
+      font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
     }
-    h1 {
-      margin-bottom: 0.5rem;
-    }
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2rem;
-    }
+    h1, h2, p, dl, dd, fieldset { margin: 0; }
+    fieldset { padding: 0; border: 0; min-width: 0; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .app { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 360px minmax(0, 1fr); }
+
+    /* Settings */
     form {
-      flex: 0 0 320px;
-      background: #1f2937;
-      padding: 1rem 1.25rem;
-      border-radius: 0.75rem;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-      font-size: 0.9rem;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      position: sticky;
+      top: 0;
     }
-    .field {
-      margin-bottom: 0.75rem;
-    }
-    label {
-      display: block;
-      margin-bottom: 0.15rem;
-    }
-    input, select {
+    .settings { flex: 1; overflow-y: auto; padding: 24px; display: grid; gap: 24px; align-content: start; }
+    h1 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; margin-bottom: 6px; }
+    .hint { font-size: 13px; color: var(--muted); }
+    .group { display: grid; gap: 12px; }
+    legend, summary { font-weight: 600; }
+    legend { padding: 0; margin-bottom: 12px; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+    label { display: block; font-size: 13px; margin-bottom: 4px; }
+    input:not([type=radio]), select {
       width: 100%;
-      box-sizing: border-box;
-      padding: 0.35rem 0.5rem;
-      border-radius: 0.4rem;
-      border: 1px solid #4b5563;
-      background: #111827;
-      color: #e5e7eb;
+      height: 38px;
+      padding: 0 10px;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+      color: inherit;
+      background: var(--panel);
+      border: 1px solid var(--control);
+      border-radius: var(--radius);
     }
+    input[type=color] { padding: 4px; cursor: pointer; }
+    input:user-invalid { border-color: var(--bad); }
+    .fit-note { font-size: 13px; color: var(--muted); }
+    .fit-note.warn { color: var(--bad); }
+
+    .segments { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--control); border-radius: var(--radius); }
+    .segments label { margin: 0; position: relative; }
+    .segments label + label { border-left: 1px solid var(--control); }
+    .segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .segments span { display: grid; place-items: center; height: 36px; font-size: 14px; border-radius: 4px; }
+    .segments label:hover span { background: var(--bg); }
+    .segments input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+    .segments input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    summary { cursor: pointer; padding: 4px 0; }
+    details[open] summary { margin-bottom: 12px; }
+
+    .run-bar { padding: 16px 24px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
     button {
-      margin-top: 0.75rem;
-      padding: 0.5rem 0.75rem;
-      border-radius: 999px;
-      border: none;
-      background: #10b981;
-      color: #06251a;
-      font-weight: 600;
+      min-height: 38px;
+      padding: 0 14px;
+      font: inherit;
+      color: inherit;
+      background: var(--panel);
+      border: 1px solid var(--control);
+      border-radius: var(--radius);
       cursor: pointer;
     }
-    button:hover {
-      background: #34d399;
-    }
-    button:disabled {
-      background: #6b7280;
-      cursor: default;
-    }
-    .preview {
-      flex: 1 1 auto;
-      min-height: 400px;
-      background: #020617;
-      border-radius: 0.75rem;
-      padding: 1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    button:hover { border-color: var(--ink); }
+    .primary { min-height: 44px; font-weight: 600; background: var(--accent); color: var(--on-accent); border-color: transparent; }
+    .primary:hover { filter: brightness(1.1); }
+    #estimate.warn { color: var(--bad); }
+
+    /* Drawing */
+    main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100dvh; position: sticky; top: 0; min-width: 0; }
+    .status { padding: 20px 28px 16px; min-height: 104px; }
+    .status h2 { font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .status p { color: var(--muted); max-width: 75ch; }
+    .status.good h2 { color: var(--good); }
+    .status.bad h2 { color: var(--bad); }
+    .sheet {
       position: relative;
+      min-height: 0;
+      margin: 0 28px;
+      background-color: var(--sheet);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-position: center;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
     }
-    #result-image {
-      max-width: 100%;
-      max-height: 100%;
-      border-radius: 0.5rem;
-      background: #020617;
+    .sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; padding: 16px; }
+    #circles circle { transition: transform 700ms cubic-bezier(.2, .7, .2, 1); }
+    .draft #circles { opacity: 0.4; }
+    .running #circles { animation: breathe 2s ease-in-out infinite; }
+    @keyframes breathe { 50% { opacity: 0.18; } }
+    #dimension { stroke: var(--muted); }
+    #dimension text { fill: var(--ink); stroke: none; }
+    progress { display: block; width: 100%; max-width: 420px; height: 6px; margin-top: 10px; accent-color: var(--accent); }
+
+    footer { padding: 16px 28px 20px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; min-height: 82px; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+    dt { font-size: 13px; color: var(--muted); }
+    dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .downloads { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    @media (max-width: 860px) {
+      .app { display: flex; flex-direction: column; }
+      form, main { height: auto; position: static; }
+      form { border-right: 0; border-bottom: 1px solid var(--line); }
+      .settings { padding: 20px 16px; overflow: visible; }
+      .run-bar { padding: 12px 16px; position: sticky; bottom: 0; background: var(--panel); }
+      main { display: block; scroll-margin-top: 0; }
+      .status { padding: 20px 16px 16px; }
+      .sheet { margin: 0 16px; aspect-ratio: 1; }
+      footer { padding: 16px; }
+      input:not([type=radio]), select { height: 44px; font-size: 16px; }
+      .segments span, button { min-height: 44px; }
     }
-    .hint {
-      font-size: 0.8rem;
-      color: #9ca3af;
-    }
-    .energy {
-      font-size: 0.9rem;
-      margin-top: 0.5rem;
-      color: #a5b4fc;
-    }
-    .loading {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 1rem;
-      color: #9ca3af;
+    @media (prefers-reduced-motion: reduce) {
+      #circles circle { transition: none; }
+      .running #circles { animation: none; }
     }
   </style>
 </head>
 <body>
-  <h1>Simulated Annealing Circle Packing</h1>
-  <p class="hint">
-    Adjust the parameters and click <strong>Run</strong> to generate a new packing diagram.
-    Smaller iteration counts run faster but may yield worse packings.
-  </p>
-  <div class="container">
-    <form id="params-form" onsubmit="event.preventDefault(); runSimulation();">
-      <div class="field">
-        <label for="N">Number of circles (N)</label>
-        <input type="number" id="N" name="N" value="21" min="1">
+  <div class="app">
+    <form id="params-form">
+      <div class="settings">
+        <header>
+          <h1>Circle Packing</h1>
+          <p class="hint">Fit identical circles inside a larger one, using simulated annealing.</p>
+        </header>
+
+        <fieldset class="group">
+          <legend>Geometry</legend>
+          <div>
+            <label for="N">Number of circles</label>
+            <input type="number" id="N" name="N" value="21" min="1" step="1" required>
+          </div>
+          <div class="pair">
+            <div>
+              <label for="R_container">Container radius</label>
+              <input type="number" id="R_container" name="R_container" value="85000" min="0.000001" step="any" required>
+            </div>
+            <div>
+              <label for="R_circle">Circle radius</label>
+              <input type="number" id="R_circle" name="R_circle" value="16500" min="0.000001" step="any" required aria-describedby="fit-note">
+            </div>
+          </div>
+          <p class="fit-note" id="fit-note"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Search effort</legend>
+          <div class="segments">
+            <label><input type="radio" name="effort" value="quick"><span>Quick</span></label>
+            <label><input type="radio" name="effort" value="standard" checked><span>Standard</span></label>
+            <label><input type="radio" name="effort" value="thorough"><span>Thorough</span></label>
+          </div>
+        </fieldset>
+
+        <details id="advanced">
+          <summary>Annealing settings</summary>
+          <div class="group">
+            <div class="pair">
+              <div>
+                <label for="num_starts">Screening runs</label>
+                <input type="number" id="num_starts" name="num_starts" value="50" min="1" step="1" required aria-describedby="phase-hint">
+              </div>
+              <div>
+                <label for="quick_iterations">Iterations per run</label>
+                <input type="number" id="quick_iterations" name="quick_iterations" value="1000" min="1" step="1" required aria-describedby="phase-hint">
+              </div>
+            </div>
+            <div>
+              <label for="iterations">Refinement iterations</label>
+              <input type="number" id="iterations" name="iterations" value="100000" min="1" step="1" required aria-describedby="phase-hint">
+            </div>
+            <p class="hint" id="phase-hint">Screening tries many random layouts. Refinement then works on the best one.</p>
+            <div class="pair">
+              <div>
+                <label for="initial_temp">Initial temperature</label>
+                <input type="number" id="initial_temp" name="initial_temp" value="4000" min="0.000001" step="any" required>
+              </div>
+              <div>
+                <label for="cooling_mode">Cooling</label>
+                <select id="cooling_mode" name="cooling_mode">
+                  <option value="log" selected>Logarithmic</option>
+                  <option value="linear">Linear</option>
+                </select>
+              </div>
+            </div>
+            <div id="linear-rate-field" hidden>
+              <label for="linear_rate">Linear cooling rate</label>
+              <input type="number" id="linear_rate" name="linear_rate" value="1" min="0" step="any" required>
+            </div>
+          </div>
+        </details>
+
+        <fieldset class="group">
+          <legend>Appearance</legend>
+          <div class="pair">
+            <div>
+              <label for="circle_color">Circles</label>
+              <input type="color" id="circle_color" name="circle_color" value="#e5484d">
+            </div>
+            <div>
+              <label for="container_color">Container</label>
+              <input type="color" id="container_color" name="container_color" value="#3b6cf0">
+            </div>
+          </div>
+          <div>
+            <label for="unit_name">Unit name</label>
+            <input type="text" id="unit_name" name="unit_name" value="Units" maxlength="24">
+          </div>
+        </fieldset>
       </div>
-      <div class="field">
-        <label for="R_container">Container radius</label>
-        <input type="number" step="any" id="R_container" name="R_container" value="85000">
+
+      <div class="run-bar">
+        <button type="submit" class="primary" id="run-button">Pack circles</button>
+        <button type="button" id="cancel-button" hidden>Cancel</button>
+        <p class="hint" id="estimate"></p>
       </div>
-      <div class="field">
-        <label for="R_circle">Circle radius</label>
-        <input type="number" step="any" id="R_circle" name="R_circle" value="16500">
-      </div>
-      <div class="field">
-        <label for="initial_temp">Initial temperature (T₀)</label>
-        <input type="number" step="any" id="initial_temp" name="initial_temp" value="4000">
-      </div>
-      <div class="field">
-        <label for="iterations">Full iterations (Phase 2)</label>
-        <input type="number" id="iterations" name="iterations" value="100000">
-        <div class="hint">The defaults finish in under 2 minutes, and runs stop after 5 minutes. Lower this for faster results.</div>
-      </div>
-      <div class="field">
-        <label for="num_starts">Screening runs (Phase 1)</label>
-        <input type="number" id="num_starts" name="num_starts" value="50">
-      </div>
-      <div class="field">
-        <label for="quick_iterations">Quick iterations (Phase 1)</label>
-        <input type="number" id="quick_iterations" name="quick_iterations" value="1000">
-      </div>
-      <div class="field">
-        <label for="cooling_mode">Cooling mode</label>
-        <select id="cooling_mode" name="cooling_mode">
-          <option value="log" selected>Logarithmic</option>
-          <option value="linear">Linear</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="linear_rate">Linear cooling rate</label>
-        <input type="number" step="any" id="linear_rate" name="linear_rate" value="1.0">
-      </div>
-      <hr style="margin: 0.75rem 0; border-color:#374151;">
-      <div class="field">
-        <label for="unit_name">Unit name (for axes)</label>
-        <input type="text" id="unit_name" name="unit_name" value="Units">
-      </div>
-      <div class="field">
-        <label for="circle_color">Circle color</label>
-        <input type="text" id="circle_color" name="circle_color" value="red">
-      </div>
-      <div class="field">
-        <label for="container_color">Container line color</label>
-        <input type="text" id="container_color" name="container_color" value="blue">
-      </div>
-      <button type="submit" id="run-button">Run</button>
     </form>
-    <div class="preview" id="preview">
-      <span class="loading" id="loading" style="display:none;">Running optimization…</span>
-      <div id="image-container" style="text-align:center; width:100%; height:100%; display:none;">
-        <img id="result-image" alt="Packing result">
-        <div class="energy" id="energy-display"></div>
+
+    <main id="stage" class="draft">
+      <div class="status" id="status">
+        <div aria-live="polite">
+          <h2 id="status-title"></h2>
+          <p id="status-text"></p>
+        </div>
+        <div id="run-progress" hidden>
+          <p id="elapsed"></p>
+          <progress id="progress" max="1" aria-label="Elapsed time against the estimate"></progress>
+        </div>
       </div>
-    </div>
+      <div class="sheet">
+        <svg id="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="-110 -110 220 236" role="img" aria-labelledby="drawing-title">
+          <title id="drawing-title"></title>
+          <circle id="container" r="100" fill="none" stroke-width="1" stroke-dasharray="3 2"/>
+          <g id="circles"></g>
+          <g id="dimension" fill="none" stroke="#566173" stroke-width="0.4">
+            <path d="M-100 104V116M100 104V116M-100 112H100M-97 110.5L-100 112L-97 113.5M97 110.5L100 112L97 113.5"/>
+            <text id="dimension-text" y="122" text-anchor="middle" font-size="6" font-family="system-ui, sans-serif" fill="#18202c" stroke="none"></text>
+          </g>
+        </svg>
+      </div>
+      <footer>
+        <dl>
+          <div><dt>Density</dt><dd id="stat-density"></dd></div>
+          <div data-result hidden><dt>Largest overlap</dt><dd id="stat-overlap"></dd></div>
+          <div data-result hidden><dt>Energy</dt><dd id="stat-energy"></dd></div>
+          <div data-result hidden><dt>Run time</dt><dd id="stat-time"></dd></div>
+        </dl>
+        <div class="downloads" data-result hidden>
+          <span class="hint">Download</span>
+          <button type="button" data-download="png">PNG</button>
+          <button type="button" data-download="svg">SVG</button>
+          <button type="button" data-download="csv">CSV</button>
+        </div>
+      </footer>
+    </main>
   </div>
+
   <script>
-    // Format seconds as MM:SS for the elapsed-time counter
-    function formatElapsed(seconds) {
-      const mins = Math.floor(seconds / 60);
-      const secs = seconds % 60;
-      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    const $ = (id) => document.getElementById(id);
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const form = $('params-form');
+    const stage = $('stage');
+
+    const EFFORT = {
+      quick: { num_starts: 20, quick_iterations: 500, iterations: 20000 },
+      standard: { num_starts: 50, quick_iterations: 1000, iterations: 100000 },
+      thorough: { num_starts: 100, quick_iterations: 1500, iterations: 400000 },
+    };
+    const NUMERIC = ['N', 'R_container', 'R_circle', 'initial_temp', 'iterations', 'num_starts', 'quick_iterations', 'linear_rate'];
+    const RUN_LIMIT_SECONDS = 300;           // maxDuration in vercel.json
+    const SECONDS_PER_ITERATION = 6e-7;      // times N squared; ~40 s for the defaults on Vercel
+    const MAX_DENSITY = Math.PI / Math.sqrt(12); // no packing of 2+ equal circles fills more
+    const MAX_PREVIEW_CIRCLES = 2000;
+
+    let result = null;   // the last finished run: { params, centers, energy, success, seconds }
+    let request = null;  // AbortController while a run is in flight
+
+    const format = (n, digits = 3) => Math.abs(n) >= 1e9
+      ? n.toExponential(2)
+      : n.toLocaleString('en-US', { maximumSignificantDigits: Math.abs(n) >= 1000 ? 9 : digits, maximumFractionDigits: 2, roundingPriority: 'lessPrecision' });
+    const formatDuration = (seconds) => {
+      const s = Math.max(1, Math.round(seconds));
+      return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+    };
+    const unit = () => $('unit_name').value.trim() || 'Units';
+    const density = (p) => p.N * (p.R_circle / p.R_container) ** 2;
+
+    function readParams() {
+      const params = Object.fromEntries(new FormData(form));
+      delete params.effort;
+      for (const key of NUMERIC) params[key] = Number(params[key]);
+      params.unit_name = unit();
+      return params;
     }
 
-    async function runSimulation() {
-      const runButton = document.getElementById('run-button');
-      const loading = document.getElementById('loading');
-      const imageContainer = document.getElementById('image-container');
-      const energyDisplay = document.getElementById('energy-display');
-      const resultImage = document.getElementById('result-image');
+    const estimateSeconds = (p) =>
+      (p.num_starts * p.quick_iterations + p.iterations) * p.N ** 2 * SECONDS_PER_ITERATION;
 
-      // Reset UI
-      imageContainer.style.display = 'none';
-      resultImage.removeAttribute('src');
-      energyDisplay.textContent = '';
-      runButton.disabled = true;
+    /* ---- Drawing ---- */
 
-      // Show an elapsed-time counter while the single request runs
-      const started = Date.now();
-      const updateLoading = () => {
-        const elapsed = Math.floor((Date.now() - started) / 1000);
-        loading.textContent = `Running optimization… ${formatElapsed(elapsed)}`;
-      };
-      updateLoading();
-      loading.style.display = 'block';
-      const timer = setInterval(updateLoading, 1000);
+    // An even spiral: shows the circles at true size before any search has run.
+    function previewCenters(p) {
+      const count = Math.min(p.N, MAX_PREVIEW_CIRCLES);
+      const reach = Math.max(0, p.R_container - p.R_circle);
+      return Array.from({ length: count }, (_, i) => {
+        const r = count === 1 ? 0 : reach * Math.sqrt(i / (count - 1));
+        const a = i * Math.PI * (3 - Math.sqrt(5));
+        return [r * Math.cos(a), r * Math.sin(a)];
+      });
+    }
 
-      // Build payload from form values
-      const form = document.getElementById('params-form');
-      const formData = new FormData(form);
-      const payload = {};
-      for (const [key, value] of formData.entries()) {
-        payload[key] = value;
+    function draw(centers, p) {
+      const scale = 100 / p.R_container;
+      const group = $('circles');
+      while (group.childElementCount > centers.length) group.lastElementChild.remove();
+      while (group.childElementCount < centers.length) {
+        const circle = document.createElementNS(SVG_NS, 'circle');
+        circle.append(document.createElementNS(SVG_NS, 'title'));
+        group.append(circle);
       }
-      // Cast numeric values
-      payload.N = Number(payload.N);
-      payload.R_container = Number(payload.R_container);
-      payload.R_circle = Number(payload.R_circle);
-      payload.initial_temp = Number(payload.initial_temp);
-      payload.iterations = Number(payload.iterations);
-      payload.num_starts = Number(payload.num_starts);
-      payload.quick_iterations = Number(payload.quick_iterations);
-      payload.linear_rate = Number(payload.linear_rate);
+      centers.forEach(([x, y], i) => {
+        const circle = group.children[i];
+        circle.setAttribute('r', p.R_circle * scale);
+        // SVG's y axis points down; the packing's points up.
+        circle.style.transform = `translate(${x * scale}px, ${-y * scale}px)`;
+      });
+      paint(p, centers);
+    }
 
+    // Colors and unit labels, which never need a new run.
+    function paint(p, centers) {
+      const group = $('circles');
+      const color = $('circle_color').value;
+      group.setAttribute('fill', color);
+      group.setAttribute('fill-opacity', '0.7');
+      group.setAttribute('stroke', color);
+      group.setAttribute('stroke-width', '0.6');
+      $('container').setAttribute('stroke', $('container_color').value);
+      $('dimension-text').textContent = `${format(2 * p.R_container)} ${unit()}`;
+      centers.forEach(([x, y], i) => {
+        group.children[i].firstElementChild.textContent = result
+          ? `Circle ${i + 1}: x ${format(x)}, y ${format(y)} ${unit()}` : '';
+      });
+    }
+
+    /* ---- Status and readouts ---- */
+
+    function setStatus(tone, title, text) {
+      $('status').className = 'status ' + tone;
+      $('status-title').textContent = title;
+      $('status-text').textContent = text;
+    }
+
+    function largestOverlap({ centers, params: p }) {
+      let worst = 0;
+      centers.forEach(([x, y], i) => {
+        worst = Math.max(worst, Math.hypot(x, y) + p.R_circle - p.R_container);
+        for (let j = i + 1; j < centers.length; j++) {
+          worst = Math.max(worst, 2 * p.R_circle - Math.hypot(x - centers[j][0], y - centers[j][1]));
+        }
+      });
+      return worst;
+    }
+
+    function geometryProblem(p) {
+      if (p.R_circle > p.R_container) return 'The circle radius is larger than the container radius.';
+      if (p.N > 1 && 2 * p.R_circle > p.R_container) return 'Too big: not even two circles this size fit.';
+      if (p.N > 1 && density(p) > MAX_DENSITY) return `Too full: equal circles can never fill more than ${(MAX_DENSITY * 100).toFixed(1)}%.`;
+      return '';
+    }
+
+    function showPreview(p) {
+      stage.className = 'draft';
+      document.querySelectorAll('[data-result]').forEach((el) => { el.hidden = true; });
+      draw(previewCenters(p), p);
+      $('drawing-title').textContent = `Preview of ${p.N} circles in the container, before packing`;
+      $('stat-density').textContent = (density(p) * 100).toFixed(1) + '%';
+      const problem = geometryProblem(p);
+      if (problem) setStatus('bad', 'These circles can’t fit', problem);
+      else setStatus('', 'Ready to pack', 'The preview shows your circles to scale. Overlaps are expected until you run the search.');
+    }
+
+    function showResult() {
+      const { params: p, centers, energy, success, seconds } = result;
+      stage.className = '';
+      document.querySelectorAll('[data-result]').forEach((el) => { el.hidden = false; });
+      draw(centers, p);
+      $('drawing-title').textContent = `Packing of ${p.N} circles, ${success ? 'with no significant overlap' : 'with overlaps remaining'}`;
+      $('stat-density').textContent = (density(p) * 100).toFixed(1) + '%';
+      $('stat-energy').textContent = format(energy);
+      $('stat-time').textContent = formatDuration(seconds);
+      updateResultText();
+    }
+
+    function updateResultText() {
+      const { params: p, success } = result;
+      const overlap = largestOverlap(result);
+      const percent = overlap / (2 * p.R_circle) * 100;
+      $('stat-overlap').textContent = overlap > 0 ? `${format(overlap)} ${unit()}` : 'None';
+      if (success) {
+        setStatus('good', p.N === 1 ? 'The circle fits' : `All ${p.N} circles fit`, matchMedia('(hover: hover)').matches ? 'Hover over a circle to see its center.' : 'Download the CSV for exact positions.');
+        return;
+      }
+      const impossible = geometryProblem(p);
+      const size = percent < 0.1 ? 'less than 0.1%' : percent.toFixed(1) + '%';
+      const advice = impossible
+        ? 'These sizes cannot fit. Use fewer or smaller circles.'
+        : p.cooling_mode === 'log'
+          ? 'Try linear cooling under Annealing settings, a more thorough search, or smaller circles.'
+          : 'Run it again for a new random start, try a more thorough search, or use smaller circles.';
+      setStatus('bad', 'Overlaps remain', `The worst overlap is ${size} of a circle’s diameter. ${advice}`);
+    }
+
+    /* ---- Form ---- */
+
+    function refresh(event) {
+      const name = event?.target.name;
+
+      if (name === 'effort') {
+        for (const [key, value] of Object.entries(EFFORT[event.target.value])) $(key).value = value;
+      }
+      const p = readParams();
+      const matching = Object.keys(EFFORT).find((k) => Object.entries(EFFORT[k]).every(([key, v]) => p[key] === v));
+      form.querySelectorAll('[name=effort]').forEach((radio) => { radio.checked = radio.value === matching; });
+
+      const linear = p.cooling_mode === 'linear';
+      $('linear-rate-field').hidden = !linear;
+      $('linear_rate').required = linear;
+
+      const problem = geometryProblem(p);
+      const sized = p.N >= 1 && p.R_container > 0 && p.R_circle > 0;
+      $('R_circle').setCustomValidity(p.R_circle > p.R_container ? problem : '');
+      $('fit-note').classList.toggle('warn', sized && !!problem);
+      $('fit-note').textContent = !sized ? '' : problem || `The circles would fill ${(density(p) * 100).toFixed(1)}% of the container.`;
+
+      const seconds = estimateSeconds(p);
+      const slow = seconds > RUN_LIMIT_SECONDS;
+      $('estimate').classList.toggle('warn', slow);
+      $('estimate').textContent = !(seconds > 0) ? ''
+        : slow ? `Estimated ${formatDuration(seconds)}. The live site stops runs at 5 minutes.`
+        : `Takes about ${formatDuration(seconds)}.`;
+
+      if (['circle_color', 'container_color', 'unit_name'].includes(name)) {
+        if (result) {
+          paint(result.params, result.centers);
+          if (!request) updateResultText();
+        } else if (sized && !problem) {
+          paint(p, previewCenters(p));
+        }
+        return;
+      }
+      if (request) return;
+      if (result) {
+        // Keep a finished drawing on screen until its geometry no longer matches the form.
+        if (['N', 'R_container', 'R_circle'].every((key) => p[key] === result.params[key])) return;
+        if (!sized || p.R_circle > p.R_container) return;
+        result = null;
+      }
+      if (sized && p.R_circle <= p.R_container) showPreview(p);
+    }
+
+    /* ---- Running ---- */
+
+    async function run() {
+      if (request) return;
+      const params = readParams();
+      const estimate = estimateSeconds(params);
+      const controller = request = new AbortController();
+      const started = performance.now();
+      const elapsed = () => (performance.now() - started) / 1000;
+
+      result = null;
+      showPreview(params);
+      stage.className = 'draft running';
+      setStatus('', `Packing ${params.N} ${params.N === 1 ? 'circle' : 'circles'}…`, '');
+      $('run-button').hidden = true;
+      $('cancel-button').hidden = false;
+      $('cancel-button').focus({ preventScroll: true });
+      $('run-progress').hidden = false;
+      const tick = () => {
+        const s = elapsed();
+        const late = s > estimate;
+        $('elapsed').textContent = `${formatDuration(s)} elapsed` + (late ? ', taking longer than estimated' : ` of about ${formatDuration(estimate)}`);
+        if (late) $('progress').removeAttribute('value');
+        else $('progress').value = s / estimate;
+      };
+      tick();
+      const timer = setInterval(tick, 1000);
+      if (matchMedia('(max-width: 860px)').matches) stage.scrollIntoView({ block: 'start' });
+
+      let failure = null;
       try {
         const res = await fetch('/api/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(params),
+          signal: controller.signal,
         });
         if (!res.ok) {
           throw new Error(res.status === 504
-            ? 'The run exceeded the server time limit. Lower the iteration counts and try again.'
-            : 'Server responded ' + res.status);
+            ? 'The run went over the server’s time limit. Choose a quicker search or lower the iteration counts.'
+            : `The server returned an error (${res.status}). Try running it again.`);
         }
         const data = await res.json();
-        if (data.image) {
-          resultImage.src = 'data:image/png;base64,' + data.image;
-        }
-        if (data.success) {
-          energyDisplay.textContent = 'Success! Best energy: ' + data.energy.toFixed(4);
-        } else {
-          energyDisplay.textContent = 'Failed to pack. Best energy: ' + data.energy.toFixed(4);
-        }
+        if (!data.centers) throw new Error('The search returned no layout. Check the settings and try again.');
+        result = { params, centers: data.centers, energy: data.energy, success: data.success, seconds: elapsed() };
       } catch (err) {
-        console.error(err);
-        energyDisplay.textContent = 'Error: ' + err.message;
-      } finally {
-        clearInterval(timer);
-        loading.style.display = 'none';
-        imageContainer.style.display = 'block';
-        runButton.disabled = false;
+        failure = err;
+      }
+
+      clearInterval(timer);
+      request = null;
+      const hadFocus = document.activeElement === $('cancel-button');
+      $('run-progress').hidden = true;
+      $('cancel-button').hidden = true;
+      $('run-button').hidden = false;
+      if (hadFocus) $('run-button').focus({ preventScroll: true });
+
+      if (result) {
+        showResult();
+        return;
+      }
+      stage.className = 'draft';
+      if (failure.name === 'AbortError') {
+        setStatus('', 'Run canceled', 'Your settings are unchanged.');
+      } else {
+        console.error(failure);
+        setStatus('bad', 'The run didn’t finish', failure instanceof TypeError
+          ? 'Couldn’t reach the server. Check your connection and try again.' : failure.message);
       }
     }
+
+    /* ---- Downloads ---- */
+
+    function save(blob, extension) {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `circle-packing-${result.params.N}.${extension}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    // A standalone copy: positions become plain attributes so any SVG editor can read them.
+    function exportSvg() {
+      const { params: p, centers } = result;
+      const svg = $('drawing').cloneNode(true);
+      const scale = 100 / p.R_container;
+      svg.setAttribute('width', 1100);
+      svg.setAttribute('height', 1180);
+      svg.querySelectorAll('#circles circle').forEach((circle, i) => {
+        circle.removeAttribute('style');
+        circle.setAttribute('cx', centers[i][0] * scale);
+        circle.setAttribute('cy', -centers[i][1] * scale);
+      });
+      return new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+    }
+
+    async function exportPng() {
+      const url = URL.createObjectURL(exportSvg());
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 1650;
+      canvas.height = 1770;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    }
+
+    document.querySelector('.downloads').addEventListener('click', async (event) => {
+      const type = event.target.dataset.download;
+      if (!type || !result) return;
+      if (type === 'svg') save(exportSvg(), 'svg');
+      if (type === 'png') save(await exportPng(), 'png');
+      if (type === 'csv') {
+        const rows = result.centers.map(([x, y], i) => `${i + 1},${x},${y}`);
+        save(new Blob([['circle,x,y', ...rows].join('\n') + '\n'], { type: 'text/csv' }), 'csv');
+      }
+    });
+
+    form.addEventListener('input', refresh);
+    form.addEventListener('submit', (event) => { event.preventDefault(); run(); });
+    // A hidden field can't show its validation message, so open the section first.
+    $('advanced').addEventListener('invalid', () => { $('advanced').open = true; }, true);
+    $('cancel-button').addEventListener('click', () => request?.abort());
+    refresh();
   </script>
 </body>
 </html>
