@@ -9,9 +9,11 @@ A web app that packs *N* identical circles inside a larger container circle usin
 1. **Phase 1 – screening:** many short annealing runs from random starting layouts; the best candidate is kept.
 2. **Phase 2 – refinement:** a long annealing run on that candidate to minimize overlaps and boundary violations.
 
-The result comes back as a final energy score plus a PNG of the layout (rendered with Matplotlib).
+The result comes back as a final energy score, the circle centers, and a PNG of the layout (rendered with Matplotlib).
 
-In the browser you can set the number of circles, container and circle radii, initial temperature, iteration counts for both phases, cooling mode (logarithmic or linear), axis unit name, and colors. The page sends a single request to `/api/run` and shows an elapsed-time counter until the result comes back. With the default settings a run takes roughly 40 seconds on Vercel (about 1.5 minutes on a typical laptop), and on Vercel a run is cut off at 5 minutes (`maxDuration` in `vercel.json`).
+In the browser you set the number of circles and the container and circle radii, with a to-scale preview, then pick a search effort (Quick, Standard, or Thorough). Initial temperature, iteration counts for both phases, and cooling mode (linear or logarithmic) are under "Annealing settings". The page draws the result from the returned centers, so colors and the unit name can change without another run, and the layout can be downloaded as PNG, SVG, or CSV.
+
+The page sends a single request to `/api/run` and shows elapsed time against an estimate until the result comes back. With the default settings a run takes roughly 40 seconds on Vercel (about 1.5 minutes on a typical laptop), and on Vercel a run is cut off at 5 minutes (`maxDuration` in `vercel.json`).
 
 ## Tech stack
 
@@ -34,7 +36,7 @@ Open http://localhost:10000.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `POST` | `/api/run` | Run the optimization and return `{ success, energy, image }` (base64 PNG). Used by the page, and available both on Vercel and locally. |
+| `POST` | `/api/run` | Run the optimization and return `{ success, energy, image, centers }` (base64 PNG and a list of `[x, y]` pairs). Used by the page, and available both on Vercel and locally. |
 | `POST` | `/api/start` | *Local only (`app.py`).* Start a background job and return a job id. |
 | `GET` | `/api/progress/<job_id>` | *Local only (`app.py`).* Poll a background job's progress and get the result when done. |
 
@@ -50,7 +52,7 @@ All request body fields are optional. The API applies these defaults:
 | `iterations` (phase 2) | 100,000 |
 | `num_starts` (phase 1) | 50 |
 | `quick_iterations` (phase 1) | 1,000 |
-| `cooling_mode` | `log` (or `linear`) |
+| `cooling_mode` | `linear` (or `log`) |
 | `linear_rate` | 1.0 |
 | `unit_name`, `circle_color`, `container_color` | `Units`, `red`, `blue` |
 

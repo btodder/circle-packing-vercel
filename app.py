@@ -250,9 +250,9 @@ def api_run() -> object:
     )
 
     # Mode and rate for cooling schedule
-    cooling_mode = (data.get("cooling_mode", "log") or "log").lower()
+    cooling_mode = (data.get("cooling_mode", "linear") or "linear").lower()
     if cooling_mode not in ("log", "linear"):
-        cooling_mode = "log"
+        cooling_mode = "linear"
     linear_rate = _parse_field(data, "linear_rate", 1.0, float)
 
     # Display options
@@ -292,9 +292,18 @@ def api_run() -> object:
             title=title,
         )
         img_b64 = base64.b64encode(image_buf.getvalue()).decode("utf-8")
-        return jsonify({"success": success, "energy": best_energy, "image": img_b64})
+        return jsonify(
+            {
+                "success": success,
+                "energy": best_energy,
+                "image": img_b64,
+                "centers": centers.tolist(),
+            }
+        )
     else:
-        return jsonify({"success": False, "energy": best_energy, "image": None})
+        return jsonify(
+            {"success": False, "energy": best_energy, "image": None, "centers": None}
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -337,9 +346,9 @@ def api_start() -> object:
     quick_iterations = parse_field(
         "quick_iterations", min(DEFAULT_QUICK_SCREENING_ITERATIONS, 1_000), int
     )
-    cooling_mode = (data.get("cooling_mode", "log") or "log").lower()
+    cooling_mode = (data.get("cooling_mode", "linear") or "linear").lower()
     if cooling_mode not in ("log", "linear"):
-        cooling_mode = "log"
+        cooling_mode = "linear"
     linear_rate = parse_field("linear_rate", 1.0, float)
     unit_name = data.get("unit_name", "Units") or "Units"
     circle_color = data.get("circle_color", "red") or "red"
