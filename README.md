@@ -11,7 +11,7 @@ A web app that packs *N* identical circles inside a larger container circle usin
 
 The result comes back as a final energy score, the circle centers, and a PNG of the layout (rendered with Matplotlib).
 
-In the browser you set the number of circles and the container and circle radii, with a to-scale preview, then pick a search effort (Quick, Standard, or Thorough). Initial temperature, iteration counts for both phases, and cooling mode (logarithmic or linear) are under "Annealing settings". The page draws the result from the returned centers, so colors and the unit name can change without another run, and the layout can be downloaded as PNG, SVG, or CSV.
+In the browser you set the number of circles and the container and circle radii, with a to-scale preview, then pick a search effort (Quick, Standard, or Thorough). Initial temperature, iteration counts for both phases, and cooling mode (linear or logarithmic) are under "Annealing settings". The page draws the result from the returned centers, so colors and the unit name can change without another run, and the layout can be downloaded as PNG, SVG, or CSV.
 
 The page sends a single request to `/api/run` and shows elapsed time against an estimate until the result comes back. With the default settings a run takes roughly 40 seconds on Vercel (about 1.5 minutes on a typical laptop), and on Vercel a run is cut off at 5 minutes (`maxDuration` in `vercel.json`).
 
@@ -52,7 +52,7 @@ All request body fields are optional. The API applies these defaults:
 | `iterations` (phase 2) | 100,000 |
 | `num_starts` (phase 1) | 50 |
 | `quick_iterations` (phase 1) | 1,000 |
-| `cooling_mode` | `log` (or `linear`) |
+| `cooling_mode` | `linear` (or `log`) |
 | `linear_rate` | 1.0 |
 | `unit_name`, `circle_color`, `container_color` | `Units`, `red`, `blue` |
 

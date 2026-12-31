@@ -57,7 +57,7 @@ class SimulatedAnnealingPacker:
     """Simulated annealing engine to pack circles into a container circle."""
 
     def __init__(self, N, R_container, R_circle, iterations, initial_temp,
-                 initial_centers=None, cooling_mode="log", linear_rate=1.0):
+                 initial_centers=None, cooling_mode="linear", linear_rate=1.0):
         self.N = N
         self.R_CONTAINER = R_container
         self.R_CIRCLE = R_circle
@@ -243,7 +243,7 @@ def run_two_phase_optimization(
     iterations: int = DEFAULT_ITERATIONS,
     num_starts: int = DEFAULT_NUM_STARTS,
     quick_iterations: int = DEFAULT_QUICK_SCREENING_ITERATIONS,
-    cooling_mode: str = "log",
+    cooling_mode: str = "linear",
     linear_rate: float = 1.0,
     progress_callback: Optional[
         Callable[
