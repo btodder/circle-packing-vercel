@@ -55,7 +55,7 @@ All request body fields are optional. The API applies these defaults:
 | Field | Default |
 | --- | --- |
 | `N` | 21 |
-| `R_container` / `R_circle` | 85000 / 16500 |
+| `R_container` / `R_circle` | 85000 / 14000 |
 | `initial_temp` | 4000 |
 | `iterations` (phase 2) | 100,000 |
 | `num_starts` (phase 1) | 50 |
